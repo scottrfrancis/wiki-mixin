@@ -426,53 +426,94 @@ landing files:
 
 ### Concrete additions to the open questions
 
-K. **Copilot subscription tier.** Custom agents (`.github/agents/*.md`)
-are typically Business/Enterprise. **Prompt files** (`.github/prompts/*.prompt.md`)
-are more broadly available. Which does the client have? If only
-prompt files: the four `wiki-*` agents become four prompts the user
-invokes via `/wiki-ingest` etc. (Copilot does support `/`-prefixed
-custom prompts in chat.) If full custom agents: `@wiki-ingest`
-invocation works.
+K. **Copilot subscription tier.** **Decided 2026-04-29**:
+non-blocking for v1.0. Client is an EMU (Enterprise Managed Users)
+instance — that puts the *org* on GitHub Enterprise Cloud but does
+not determine the per-seat Copilot SKU (Business vs. Enterprise are
+separately licensed on top of EMU). v1.0 ships **prompt files**
+(`.github/prompts/wiki-*.prompt.md`) + **path-scoped instructions**
+(`.github/instructions/wiki.instructions.md`), both available across
+Copilot Business and Copilot Enterprise — so v1.0 works regardless
+of the SKU. Custom agents (`.github/agents/*.md` + `@wiki-ingest`
+mention) typically require Copilot Enterprise plus org enablement
+and become a v1.1+ optional upgrade if we confirm the client has
+that tier. Detection paths if/when we want certainty:
+
+- `github.com/settings/copilot` shows the user's active plan name
+- VSCode status-bar Copilot icon → entitlement / quota panel
+- Feature probe in the project: drop `.github/prompts/test.prompt.md`
+  with frontmatter `description: test`; if `/test` shows in chat,
+  prompt files work. Then try `.github/agents/test.md`; if `@test`
+  mention works, agents are enabled.
+- Ask the EMU enterprise admin — visible in their Copilot policies
+  page.
 
 L. **Email payload size.** Aiming for ≤10 attachments and ≤500KB
-total. Should be easy with markdown.
+total. **Status 2026-04-29**: dist `wiki-mixin-INSTALL.md` is ~51KB,
+well under budget; one attachment, not ten. Resolved.
 
-M. **VSCode Markdown rendering.** Assuming standard GFM. No
-extensions assumed. Confirm if the client has anything that
-mangles markdown on save.
+M. **VSCode Markdown rendering. Decided 2026-04-29**: client uses
+plain vanilla VSCode — no markdown-mangling extensions assumed.
+Standard GFM is fine.
 
-N. **Project domain.** Knowing what the client actually does
-shapes the entity set. A healthcare-tech project might need
-`patients/` (anonymized) and `compliance/`, not `references/`.
-A consulting engagement might want `interviews/` and
-`deliverables/`. Default ships generic; one paragraph from Scott
-about the client lets me tailor the templates.
+N. **Project domain. Decided 2026-04-29**: keep the templates
+**generic**. Scott intends to use the mix-in across many client
+domains, so domain-tailored templates would be churn. The shipping
+entity set (decisions, meetings, topics, references, people) covers
+the common case; per question H, users add custom types by dropping
+templates into `wiki/schema/templates/`.
 
-O. **"Skill files" semantics.** Confirming: in v1.0 these are
-Copilot custom agents (`.github/agents/wiki-*.md`) or Copilot
-prompts (`.github/prompts/wiki-*.prompt.md`), depending on tier.
+O. **"Skill files" semantics. Resolved by K**: v1.0 ships Copilot
+**prompts** at `.github/prompts/wiki-*.prompt.md`, not custom
+agents. The install prompt and MANIFEST already reflect this.
 
-P. **AGENTS.md / copilot-instructions.md presence.** The install
-prompt must handle three cases: (1) neither file exists (create
-both); (2) one or both exist (append a "Wiki" section, marked
-with explicit start/end markers so re-running install is
-idempotent); (3) the existing file is large enough that appending
-is risky (split into a separate `.github/instructions/wiki.instructions.md`
-and add a one-line pointer). Confirm the marker-and-append model
-or propose alternative.
+P. **AGENTS.md / copilot-instructions.md presence.** **Resolved in
+artifact**: bundle-header.md install-prompt steps 6 and 7 implement
+the marker-and-append model. Cases (1) absent — create with full
+content; (2) present — find/replace `<!-- wiki-mixin: begin VERSION -->`
+... `<!-- wiki-mixin: end -->` block, append if absent. Case (3)
+"file too large to append" deferred — current Copilot context
+windows comfortably handle multi-thousand-line `AGENTS.md`; if it
+becomes a problem, switch the install prompt to write a separate
+`.github/instructions/wiki.instructions.md` (already produced) and
+insert a one-line pointer in `AGENTS.md` instead of the full block.
 
-Q. **Local git operations in the client env.** Can the user
-`git add` / `git commit` / `git push` to the client's git server
-from inside VSCode? (vs. only being able to read the repo and
-edit local files.) This affects whether wiki content gets
-versioned.
+Q. **Local git operations in the client env.** Open. Affects two
+things: (a) whether `wiki/` content gets versioned (probably yes —
+client repos are typically read/write for the engaged developer),
+(b) whether the install line in `wiki/log.md` propagates back via
+commit. Defaults are safe either way: install just writes files;
+commits are user-driven. Lock when Scott confirms with the client.
 
-R. **Re-install / upgrade path.** When the mix-in evolves and
-Scott emails a new version, the install prompt needs to detect
-the existing install (presence of marked sections) and
-upgrade-in-place rather than duplicating. Standard markers like
-`<!-- wiki-mixin: begin v1.0 -->` / `<!-- wiki-mixin: end -->`
-let later versions find and replace the right block.
+R. **Re-install / upgrade path. Decided 2026-04-29**: harden the
+install prompt for upgrade detection. Marker blocks already cover
+AGENTS.md, copilot-instructions.md, and .gitignore. Gaps closed in
+this pass:
+
+- Pre-flight check #7: scan for prior-install signals (marker
+  blocks in target files, an `installed wiki-mixin v` line in
+  `wiki/log.md`). Report "Detected prior install: vX.Y" or "First
+  install" before any writes.
+- Step 2 (schema): when prior install detected, treat differing
+  playbooks/templates as upgrade (default replace, list diffs).
+  When NO prior install detected and a target file exists,
+  treat as user-customized (default preserve, ask).
+- Steps 4/5 (prompts, instructions-wiki): always overwrite with
+  staged content (whole-file mix-in artifacts), report when
+  content changed.
+- Steps 6/7 (AGENTS.md, copilot-instructions.md): user edits
+  *outside* the marker block survive; edits *inside* the marker
+  block are mix-in-owned and replaced. Note this explicitly to
+  the user before the replace.
+- Step 9 (log line): if prior install detected, the new line
+  reads `<YYYY-MM-DD> upgraded wiki-mixin to v1.0 (from vX.Y).`
+- Hard rule added: upgrade-aware — schema and marker blocks are
+  mix-in-owned; everything else is preserved.
+
+Marker version semantics: the staged install prompt always emits
+its own version's markers. Re-install regex matches any
+`<!-- wiki-mixin: begin v\d+\.\d+ -->` and replaces in place, so
+v1.0 → v1.1 upgrade works without prompt-script changes.
 
 ## Proposed first concrete steps (after questions answered)
 

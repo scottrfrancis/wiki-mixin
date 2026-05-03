@@ -114,6 +114,15 @@ Before any writes, verify and report:
 4. Does .github/copilot-instructions.md exist?
 5. Does wiki/ already exist?
 6. Does .gitignore exist?
+7. **Prior-install detection** — scan for any of these signals
+   and treat the install as an UPGRADE if any are present:
+   - A `<!-- wiki-mixin: begin vX.Y -->` marker block in
+     AGENTS.md, .github/copilot-instructions.md, or .gitignore
+     (regex: `<!-- wiki-mixin: begin v\d+\.\d+ -->`)
+   - A line matching `installed wiki-mixin v` or
+     `upgraded wiki-mixin` in wiki/log.md
+   Report either "Detected prior install: vX.Y" (capture the
+   highest version found) or "First install."
 
 Print these findings before doing any writes.
 
@@ -133,38 +142,58 @@ proceeding.
    wiki/schema/playbooks/ and from
    _wiki-mixin-staging/schema/templates/ to
    wiki/schema/templates/.
-   If a target file already exists with different content,
-   show the diff and ask the user whether to overwrite.
+   - **First install** (no prior-install signal from check 7):
+     if a target exists with different content, treat as
+     user-customized — show the diff and DEFAULT TO PRESERVE,
+     ask before overwriting.
+   - **Upgrade** (prior-install signal present): differing files
+     are an expected schema bump — DEFAULT TO REPLACE, list the
+     filenames being upgraded and the line-count delta in the
+     report. Only stop to ask if a file's diff is large enough
+     to suggest user customization on top of an old install
+     (e.g., target diverges from staged in places the staged
+     v1.0 schema also diverges from a hypothetical v0.x — best
+     proxy: the target contains identifiers/tokens absent from
+     the staged version). When in doubt, ask.
 
 3. **Install starter files** — copy
    _wiki-mixin-staging/tags-starter.md to wiki/tags.md and
    _wiki-mixin-staging/log-starter.md to wiki/log.md, but
    ONLY if those targets don't already exist. If they exist,
-   leave them alone.
+   leave them alone (this rule holds for both first install
+   and upgrade — these files accumulate user content).
 
 4. **Install Copilot prompts** — copy each
    _wiki-mixin-staging/prompts/wiki-*.prompt.md to
    .github/prompts/wiki-*.prompt.md. Create .github/prompts/
-   if absent.
+   if absent. These are whole-file mix-in artifacts: overwrite
+   without asking, and report each file whose content changed
+   (path + "updated" or "unchanged").
 
 5. **Install path-scoped instruction** — copy
    _wiki-mixin-staging/instructions-wiki.md to
    .github/instructions/wiki.instructions.md. Create
-   .github/instructions/ if absent.
+   .github/instructions/ if absent. Same overwrite-and-report
+   discipline as step 4.
 
 6. **Merge AGENTS.md**:
    - If absent: create AGENTS.md with the content of
      _wiki-mixin-staging/AGENTS-block.md.
    - If present: find any existing block bracketed by
-     `<!-- wiki-mixin: begin VERSION -->` ... `<!-- wiki-mixin: end -->`
-     markers. If found, replace its contents with the staged
-     block. If not found, append the staged block to the end
-     of AGENTS.md.
+     `<!-- wiki-mixin: begin v\d+\.\d+ -->` ... `<!-- wiki-mixin: end -->`
+     markers (match any version). If found, replace its
+     contents in place — the staged block carries v1.0 markers
+     and overwrites whatever version was there. If not found,
+     append the staged block to the end of AGENTS.md.
+   - **User edits outside the marker block survive
+     unchanged.** Edits *inside* the marker block are
+     mix-in-owned and will be replaced — call this out
+     explicitly in the report when an existing block is found.
 
 7. **Merge .github/copilot-instructions.md**: same
    create-or-marker-merge logic as step 6, using
    _wiki-mixin-staging/copilot-instructions-block.md as the
-   source.
+   source. Same outside-vs-inside marker discipline.
 
 8. **Update .gitignore**:
    - If git is present and the remote looks PUBLIC (or the user
@@ -177,9 +206,12 @@ proceeding.
    - In either case, ASK the user once to confirm the posture
      before writing.
 
-9. **Append the install line to wiki/log.md**:
-   `<YYYY-MM-DD> installed wiki-mixin v1.0.`
-   (At the top of the file, per log convention.)
+9. **Append the install line to wiki/log.md** at the TOP of the
+   file (per log convention — newest first):
+   - **First install**: `<YYYY-MM-DD> installed wiki-mixin v1.0.`
+   - **Upgrade** (prior-install signal from check 7):
+     `<YYYY-MM-DD> upgraded wiki-mixin to v1.0 (from vX.Y).`
+     where vX.Y is the highest version detected in pre-flight.
 
 10. **Cleanup**: delete _wiki-mixin-staging/ entirely. Then ask
     the user whether to delete the original
@@ -189,8 +221,12 @@ proceeding.
 == POST-INSTALL REPORT ==
 
 Print a summary:
+- Mode: first install or upgrade-from-vX.Y
 - Files created (paths, count)
-- Files merged (paths, marker version inserted)
+- Files merged (paths, marker version replaced → inserted)
+- Files overwritten (prompts, instructions-wiki — with
+  "updated" or "unchanged" status)
+- Schema files (per file: created / replaced / preserved)
 - .gitignore posture chosen (public or private)
 - Slash prompts registered (will appear after VSCode reload)
 - Any warnings or skipped steps with reasons
@@ -203,11 +239,17 @@ register with Copilot.
 
 - Idempotent: re-running this install should produce no
   duplicate marker blocks. Always look for existing wiki-mixin
-  markers before appending.
+  markers (any version) before appending.
+- Upgrade-aware: when prior-install signal is present (check 7),
+  schema files and marker blocks are mix-in-owned and replaced
+  in place; user content outside marker blocks and any
+  non-mix-in files in wiki/ are preserved.
 - Atomic-ish: if a step fails, stop and report. Do not
   half-install.
 - Ask, don't clobber: if any pre-existing user content is at
-  risk, ask first.
+  risk, ask first. Defaults differ between first install
+  (preserve) and upgrade (replace) per step 2; honor the
+  default but always show the diff.
 - The pre-flight check output is mandatory; do not skip it.
 - This install does not modify project source code, run any
   binaries, or make network calls. If it ever wants to, refuse
