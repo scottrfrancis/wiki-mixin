@@ -14,6 +14,12 @@ This is the file list inside the bundle, with target install paths.
 | `prompts/wiki-query.prompt.md`               | `.github/prompts/wiki-query.prompt.md`                             | Copilot slash prompt `/wiki-query`                   |
 | `prompts/wiki-retag.prompt.md`               | `.github/prompts/wiki-retag.prompt.md`                             | Copilot slash prompt `/wiki-retag`                   |
 | `prompts/wiki-lint.prompt.md`                | `.github/prompts/wiki-lint.prompt.md`                              | Copilot slash prompt `/wiki-lint`                    |
+| `CLAUDE-block.md`                            | `CLAUDE.md` (created or marker-block-merged)                       | Claude Code project guidance                         |
+| `wiki-CLAUDE.md`                             | `wiki/CLAUDE.md`                                                   | Claude Code path-scoped instructions (auto-loaded under `wiki/`) |
+| `commands/wiki-ingest.md`                    | `.claude/commands/wiki-ingest.md`                                  | Claude Code slash command `/wiki-ingest`             |
+| `commands/wiki-query.md`                     | `.claude/commands/wiki-query.md`                                   | Claude Code slash command `/wiki-query`              |
+| `commands/wiki-retag.md`                     | `.claude/commands/wiki-retag.md`                                   | Claude Code slash command `/wiki-retag`              |
+| `commands/wiki-lint.md`                      | `.claude/commands/wiki-lint.md`                                    | Claude Code slash command `/wiki-lint`               |
 | `schema/playbooks/ingest.md`                 | `wiki/schema/playbooks/ingest.md`                                  | Operating contract                                   |
 | `schema/playbooks/query.md`                  | `wiki/schema/playbooks/query.md`                                   | Operating contract                                   |
 | `schema/playbooks/retag.md`                  | `wiki/schema/playbooks/retag.md`                                   | Operating contract                                   |
@@ -40,7 +46,7 @@ wiki/
     ├── playbooks/
     └── templates/
 
-.github/
+.github/                          # Copilot harness
 ├── copilot-instructions.md   (or appended)
 ├── instructions/
 │   └── wiki.instructions.md
@@ -50,8 +56,20 @@ wiki/
     ├── wiki-retag.prompt.md
     └── wiki-lint.prompt.md
 
-AGENTS.md   (or appended)
+.claude/                          # Claude Code harness
+└── commands/
+    ├── wiki-ingest.md
+    ├── wiki-query.md
+    ├── wiki-retag.md
+    └── wiki-lint.md
+
+CLAUDE.md   (or appended)         # Claude Code project guidance
+AGENTS.md   (or appended)         # Cross-tool baseline
 ```
+
+Note: `wiki/CLAUDE.md` is also installed (Claude Code path-scoped
+instructions; auto-loaded whenever the working directory is under
+`wiki/`).
 
 ## .gitignore additions
 

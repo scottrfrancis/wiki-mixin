@@ -84,7 +84,8 @@ install prompt, and a base64-encoded zip payload.
 │   ├── playbooks/          # ingest, query, retag, lint
 │   └── templates/          # decision, meeting, topic, reference, person
 ├── harnesses/
-│   └── copilot/            # Copilot-specific shims (instructions, prompts)
+│   ├── copilot/            # Copilot-specific shims (instructions, prompts)
+│   └── claude-code/        # Claude Code shims (CLAUDE.md, slash commands)
 ├── build-bundle.sh         # builds dist/wiki-mixin-INSTALL.md
 └── dist/
     └── wiki-mixin-INSTALL.md   # the email-attachable deliverable
@@ -125,11 +126,10 @@ unzip dist/wiki-mixin-v1.0-staging.zip -d _wiki-mixin-staging
 
 ### Roadmap
 
-- **v1.0** — Copilot + AGENTS.md (current). Email-bundle delivery.
-- **v1.1** — Claude Code (`.claude/commands/wiki-*.md`).
-- **v1.2** — Cursor (`.cursor/rules/wiki.mdc` + custom mode).
-- **v1.3** — Droid (`.factory/skills/wiki-*/`).
-- **v1.4+** — `install.sh` for users without the email-only constraint;
+- **v1.0** — Copilot + AGENTS.md + Claude Code (current). Email-bundle delivery.
+- **v1.1** — Cursor (`.cursor/rules/wiki.mdc` + custom mode).
+- **v1.2** — Droid (`.factory/skills/wiki-*/`).
+- **v1.3+** — `install.sh` for users without the email-only constraint;
   example project; graduate to public `karpathy-wiki-kit` repo.
 
 See [`PLAN.md`](./PLAN.md) for full design rationale, open
