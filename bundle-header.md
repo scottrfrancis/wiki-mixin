@@ -2,12 +2,13 @@
 
 A drop-in Karpathy-pattern wiki for any project. This single
 markdown file contains everything: a human-readable manifest, a
-PowerShell extraction snippet, a Copilot install prompt, and the
-encoded payload.
+PowerShell extraction snippet, an install prompt for your AI
+coding agent, and the encoded payload.
 
 **Designed for**: VSCode + GitHub Copilot (Enterprise tier; Opus
-4.5 or comparable). No admin rights required. No external
-network calls. No clone of any external repo.
+4.5 or comparable) **or** Claude Code. The same install prompt
+works in either — see Step 2. No admin rights required. No
+external network calls. No clone of any external repo.
 
 ---
 
@@ -15,9 +16,16 @@ network calls. No clone of any external repo.
 
 Five entity types under `wiki/` (decisions, meetings, topics,
 references, people), the operating playbooks (ingest, query,
-retag, lint), Copilot slash prompts (`/wiki-ingest`,
-`/wiki-query`, `/wiki-retag`, `/wiki-lint`), and the cross-tool
-`AGENTS.md` baseline.
+retag, lint), and slash commands for both **Copilot prompts**
+(`.github/prompts/wiki-*.prompt.md`) and **Claude Code commands**
+(`.claude/commands/wiki-*.md`) — `/wiki-ingest`, `/wiki-query`,
+`/wiki-retag`, `/wiki-lint`. Plus the cross-tool `AGENTS.md`
+baseline and tool-specific guidance files (`.github/copilot-instructions.md`,
+`CLAUDE.md`, `wiki/CLAUDE.md`).
+
+Tools you don't use produce inert files (a `.github/prompts/`
+directory does nothing if you have no Copilot, and vice versa).
+Delete what you don't want; the rest is harmless.
 
 For full file list and target paths, see the manifest extracted
 in step 1 below (`_wiki-mixin-staging/MANIFEST.md`).
@@ -59,25 +67,36 @@ Verify `_wiki-mixin-staging/` now exists. Optionally read
 `_wiki-mixin-staging/MANIFEST.md` to review what's about to be
 installed.
 
+> **macOS / Linux alternative to PowerShell:** If you're on a Unix
+> shell, you can extract directly from the debug zip the bundle
+> publishes alongside `wiki-mixin-INSTALL.md`:
+> `unzip dist/wiki-mixin-v1.0-staging.zip -d _wiki-mixin-staging`.
+> The PowerShell snippet exists for the no-admin Windows case;
+> the result is identical.
+
 ---
 
-## Step 2 — Install (Copilot Chat in VSCode)
+## Step 2 — Install (in your AI coding agent)
 
-1. Open the project in VSCode.
-2. Open Copilot Chat (`Ctrl+Shift+I` or the chat icon).
-3. Make sure you're in **agent mode** with file-edit and
-   workspace tools enabled.
-4. Copy the entire **Install Prompt** below (everything between
+1. Open the project in your editor.
+2. Open your AI coding agent's chat:
+   - **Copilot Chat in VSCode** (`Ctrl+Shift+I` or the chat icon)
+     in **agent mode** with file-edit and workspace tools enabled, OR
+   - **Claude Code** (the CLI) in the project root.
+3. Copy the entire **Install Prompt** below (everything between
    the `=== BEGIN INSTALL PROMPT ===` and `=== END INSTALL
    PROMPT ===` markers) and paste it into the chat input.
-5. Send. Copilot will read the staging directory, do the file
+4. Send. The agent will read the staging directory, do the file
    moves and merges, and report a summary.
-6. Reload VSCode after install completes so the four
-   `/wiki-*` slash prompts register.
+5. After install completes:
+   - **Copilot users**: reload VSCode so the four `/wiki-*` slash
+     prompts register.
+   - **Claude Code users**: the four `/wiki-*` slash commands are
+     immediately available in any new session in the project (or
+     reload the current session).
 
-If anything looks off in Copilot's plan before it executes, say
-"stop, do not proceed" and the agent will halt without making
-changes.
+If anything looks off in the agent's plan before it executes, say
+"stop, do not proceed" and it will halt without making changes.
 
 ### === BEGIN INSTALL PROMPT ===
 
@@ -97,6 +116,9 @@ Read every file under _wiki-mixin-staging/, including:
 - copilot-instructions-block.md
 - instructions-wiki.md
 - prompts/wiki-{ingest,query,retag,lint}.prompt.md
+- CLAUDE-block.md
+- wiki-CLAUDE.md
+- commands/wiki-{ingest,query,retag,lint}.md
 - schema/playbooks/{ingest,query,retag,lint}.md
 - schema/templates/{decision,meeting,topic,reference,person}.md
 - tags-starter.md
@@ -176,6 +198,17 @@ proceeding.
    .github/instructions/ if absent. Same overwrite-and-report
    discipline as step 4.
 
+5b. **Install Claude Code slash commands** — copy each
+    _wiki-mixin-staging/commands/wiki-*.md to
+    .claude/commands/wiki-*.md. Create .claude/commands/ if
+    absent. Same overwrite-and-report discipline as step 4.
+
+5c. **Install Claude Code path-scoped instruction** — copy
+    _wiki-mixin-staging/wiki-CLAUDE.md to wiki/CLAUDE.md. This
+    file is auto-loaded by Claude Code whenever the working
+    directory is under wiki/. Same overwrite-and-report
+    discipline as step 4.
+
 6. **Merge AGENTS.md**:
    - If absent: create AGENTS.md with the content of
      _wiki-mixin-staging/AGENTS-block.md.
@@ -194,6 +227,12 @@ proceeding.
    create-or-marker-merge logic as step 6, using
    _wiki-mixin-staging/copilot-instructions-block.md as the
    source. Same outside-vs-inside marker discipline.
+
+7b. **Merge CLAUDE.md**: same create-or-marker-merge logic as
+    step 6, using _wiki-mixin-staging/CLAUDE-block.md as the
+    source. Same outside-vs-inside marker discipline. (CLAUDE.md
+    is the Claude Code analog of .github/copilot-instructions.md
+    — project-level guidance the agent reads on every session.)
 
 8. **Update .gitignore**:
    - If git is present and the remote looks PUBLIC (or the user
@@ -231,9 +270,15 @@ Print a summary:
 - Slash prompts registered (will appear after VSCode reload)
 - Any warnings or skipped steps with reasons
 
-End by reminding the user to reload VSCode so the slash
-prompts /wiki-ingest, /wiki-query, /wiki-retag, /wiki-lint
-register with Copilot.
+End by reminding the user:
+- **Copilot users**: reload VSCode so the slash prompts
+  /wiki-ingest, /wiki-query, /wiki-retag, /wiki-lint register
+  with Copilot.
+- **Claude Code users**: the same /wiki-* slash commands are
+  available immediately in any new Claude Code session in the
+  project (or reload the current session).
+- Both harnesses install side-by-side; the user can ignore the
+  one they don't use, or delete the unused harness's files.
 
 == HARD RULES ==
 
@@ -262,12 +307,15 @@ register with Copilot.
 
 ## Step 3 — After install
 
-- Reload VSCode (`Ctrl+Shift+P` → `Developer: Reload Window`).
-- Try `/wiki-ingest` in Copilot Chat to confirm the slash prompts
-  register.
-- Read `wiki/AGENTS.md` if you want to know exactly what
-  rules the wiki layer enforces (or scroll up to the wiki
-  section in your project's AGENTS.md).
+- **Copilot**: Reload VSCode (`Ctrl+Shift+P` → `Developer: Reload
+  Window`). Try `/wiki-ingest` in Copilot Chat to confirm the
+  slash prompts register.
+- **Claude Code**: Open a new Claude Code session in the project
+  (or reload current). Try `/wiki-ingest` to confirm the slash
+  commands register.
+- Read `AGENTS.md` (cross-tool) and either `wiki/CLAUDE.md`
+  (Claude) or `.github/instructions/wiki.instructions.md`
+  (Copilot) to see the path-scoped wiki-edit discipline.
 - Start ingesting: paste a meeting transcript and run
   `/wiki-ingest`, or drop a PDF into `wiki/raw/` and ask the
   agent to ingest it.
@@ -292,6 +340,7 @@ register with Copilot.
   `<!-- wiki-mixin: end -->` markers. Removing the mix-in is
   delete-the-marker-blocks, delete `wiki/`, delete
   `.github/instructions/wiki.instructions.md`, delete
-  `.github/prompts/wiki-*.prompt.md`.
+  `.github/prompts/wiki-*.prompt.md`, delete
+  `.claude/commands/wiki-*.md`.
 
 ---

@@ -30,7 +30,8 @@ echo "  output:  ${OUT}"
 rm -rf "${STAGING}"
 mkdir -p "${STAGING}/schema/playbooks" \
          "${STAGING}/schema/templates" \
-         "${STAGING}/prompts"
+         "${STAGING}/prompts" \
+         "${STAGING}/commands"
 
 # 2. Copy canonical content
 echo "Staging schema..."
@@ -47,6 +48,11 @@ echo "Staging Copilot shims..."
 cp "${MIXIN_DIR}/harnesses/copilot/copilot-instructions-block.md" "${STAGING}/"
 cp "${MIXIN_DIR}/harnesses/copilot/instructions-wiki.md"          "${STAGING}/"
 cp "${MIXIN_DIR}/harnesses/copilot/prompts/"*.prompt.md           "${STAGING}/prompts/"
+
+echo "Staging Claude Code shims..."
+cp "${MIXIN_DIR}/harnesses/claude-code/CLAUDE-block.md"   "${STAGING}/"
+cp "${MIXIN_DIR}/harnesses/claude-code/wiki-CLAUDE.md"    "${STAGING}/"
+cp "${MIXIN_DIR}/harnesses/claude-code/commands/"*.md     "${STAGING}/commands/"
 
 # 3. Zip the staging dir (contents only, no top-level dir)
 echo "Zipping..."
