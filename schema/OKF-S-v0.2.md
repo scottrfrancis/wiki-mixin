@@ -7,7 +7,7 @@ reserved `index.md`/`log.md`, secrets-never) **+ a machine-checked profile**. En
 ## Required frontmatter on every concept
 | Field | Required | Values |
 |---|---|---|
-| `type` | yes | vocab: orientation · system · network · application · integration · dataflow · risk · runbook · credential-pointer · contact · location · reference · decision · profile · **service · record · note · asset · bundle-ref · encounter** |
+| `type` | yes | vocab: orientation · system · network · application · integration · dataflow · risk · runbook · credential-pointer · contact · location · reference · decision · profile · **service · record · note · asset · bundle-ref · encounter** · _(G3 wiki, accepted for re-flow:)_ person · meeting · topic · project |
 | `visibility` | **yes (new)** | `public` · `family` · `private` · `sensitive` |
 | `domain` | **yes (new)** | open-ended: `infra` · `finance` · `health` · `career` · `writing` · `client:<name>` … |
 | `verified` `volatility` `layer` | optional | ISO date · durable/operational/volatile · stack layer |

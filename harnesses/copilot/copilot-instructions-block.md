@@ -1,4 +1,4 @@
-<!-- wiki-mixin: begin v1.0 -->
+<!-- wiki-mixin: begin v2.0 -->
 ## Wiki — Karpathy-pattern compiled knowledge
 
 This project carries a Karpathy-pattern wiki at `wiki/`. The wiki

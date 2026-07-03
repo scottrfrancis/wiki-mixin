@@ -1,4 +1,4 @@
-# Wiki mix-in v1.0 — Single-file Installer
+# Wiki mix-in v2.0 — Single-file Installer
 
 A drop-in Karpathy-pattern wiki for any project. This single
 markdown file contains everything: a human-readable manifest, a
@@ -70,7 +70,7 @@ installed.
 > **macOS / Linux alternative to PowerShell:** If you're on a Unix
 > shell, you can extract directly from the debug zip the bundle
 > publishes alongside `wiki-mixin-INSTALL.md`:
-> `unzip dist/wiki-mixin-v1.0-staging.zip -d _wiki-mixin-staging`.
+> `unzip dist/wiki-mixin-v2.0-staging.zip -d _wiki-mixin-staging`.
 > The PowerShell snippet exists for the no-admin Windows case;
 > the result is identical.
 
@@ -101,7 +101,7 @@ If anything looks off in the agent's plan before it executes, say
 ### === BEGIN INSTALL PROMPT ===
 
 ```
-You are installing the Karpathy-pattern wiki mix-in v1.0 into
+You are installing the wiki mix-in v2.0 (OKF-S v0.2) into
 this project. The staging directory _wiki-mixin-staging/ at the
 project root contains the files to install. Read them all
 first, then execute the install steps below. Do not skip the
@@ -336,7 +336,7 @@ End by reminding the user:
   Copilot file edits all stay within the user-owned project
   directory.
 - **Reversible**: every block written into existing files is
-  bracketed by `<!-- wiki-mixin: begin v1.0 -->` /
+  bracketed by `<!-- wiki-mixin: begin v2.0 -->` /
   `<!-- wiki-mixin: end -->` markers. Removing the mix-in is
   delete-the-marker-blocks, delete `wiki/`, delete
   `.github/instructions/wiki.instructions.md`, delete

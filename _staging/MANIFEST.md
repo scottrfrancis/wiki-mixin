@@ -1,12 +1,20 @@
-# Wiki mix-in v1.0 — Manifest
+# Wiki mix-in v2.0 — Manifest
 
 This is the file list inside the bundle, with target install paths.
+
+**v2.0 emits OKF-S v0.2**: adds the `.okf/` toolchain (linter + scaffold + render + spec) so
+every bundle scaffolded or re-flowed through the kit is OKF-S v0.2 conformant. v1.0 shipped
+only the G3 Karpathy `wiki/`.
 
 ## Files in `_wiki-mixin-staging/` (after extraction)
 
 | Staged path                                  | Target path in project                                            | Notes                                                |
 |----------------------------------------------|--------------------------------------------------------------------|------------------------------------------------------|
 | `MANIFEST.md`                                | (this file — for reference only, not installed)                   |                                                      |
+| `.okf/okf-lint.py`                           | `.okf/okf-lint.py`                                                 | **v2.0** OKF-S conformance + secrets gate            |
+| `.okf/okf-scaffold.py`                       | `.okf/okf-scaffold.py`                                             | **v2.0** new-bundle generator                        |
+| `.okf/okf-render.py`                         | `.okf/okf-render.py`                                               | **v2.0** static HTML + visibility badges             |
+| `.okf/OKF-S-v0.2.md`                         | `.okf/OKF-S-v0.2.md`                                               | **v2.0** the written spec                            |
 | `AGENTS-block.md`                            | `AGENTS.md` (created or marker-block-merged)                      | Cross-tool baseline                                  |
 | `copilot-instructions-block.md`              | `.github/copilot-instructions.md` (created or marker-block-merged) | Copilot project guidance                             |
 | `instructions-wiki.md`                       | `.github/instructions/wiki.instructions.md`                        | Copilot path-scoped instruction (`applyTo: wiki/**`) |

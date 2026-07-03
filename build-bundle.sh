@@ -19,7 +19,7 @@ DIST="${MIXIN_DIR}/dist"
 OUT="${DIST}/wiki-mixin-INSTALL.md"
 TMP_ZIP="$(mktemp -t wiki-mixin-bundle.XXXXXX).zip"
 
-VERSION="v1.0"
+VERSION="v2.0"   # v2.0 emits OKF-S v0.2 (adds the .okf/ toolchain); v1.0 was the G3 Karpathy wiki
 
 echo "wiki-mixin builder ${VERSION}"
 echo "  source:  ${MIXIN_DIR}"
@@ -30,6 +30,7 @@ echo "  output:  ${OUT}"
 rm -rf "${STAGING}"
 mkdir -p "${STAGING}/schema/playbooks" \
          "${STAGING}/schema/templates" \
+         "${STAGING}/.okf" \
          "${STAGING}/prompts" \
          "${STAGING}/commands"
 
@@ -37,6 +38,12 @@ mkdir -p "${STAGING}/schema/playbooks" \
 echo "Staging schema..."
 cp "${MIXIN_DIR}/schema/playbooks/"*.md "${STAGING}/schema/playbooks/"
 cp "${MIXIN_DIR}/schema/templates/"*.md "${STAGING}/schema/templates/"
+
+echo "Staging OKF-S v0.2 toolchain (.okf/)..."
+cp "${MIXIN_DIR}/schema/okf-lint.py"     "${STAGING}/.okf/"
+cp "${MIXIN_DIR}/schema/okf-scaffold.py" "${STAGING}/.okf/"
+cp "${MIXIN_DIR}/schema/okf-render.py"   "${STAGING}/.okf/"
+cp "${MIXIN_DIR}/schema/OKF-S-v0.2.md"   "${STAGING}/.okf/"
 
 echo "Staging project-level files..."
 cp "${MIXIN_DIR}/AGENTS-block.md"  "${STAGING}/"

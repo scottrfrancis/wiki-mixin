@@ -30,6 +30,9 @@ TYPE_VOCAB = {
     "runbook", "credential-pointer", "contact", "location", "reference", "decision", "profile",
     # OKF-S v0.2 multi-domain additions:
     "service", "record", "note", "asset", "bundle-ref", "encounter",
+    # Karpathy-wiki (G3) entity types accepted for federation re-flow
+    # (`person`≈`contact`: prefer `contact` for ops bundles, `person` for wiki):
+    "person", "meeting", "topic", "project",
 }
 VISIBILITY = {"public", "family", "private", "sensitive"}
 
