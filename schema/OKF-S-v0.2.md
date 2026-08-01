@@ -23,8 +23,10 @@ reserved `index.md`/`log.md`, secrets-never) **+ a machine-checked profile**. En
    is illegal; `log.md` is reserved.
 
 ## Skipped (not concepts)
-Meta docs (`README`/`AGENTS`/`CLAUDE`/`CONTRIBUTING`/`ESTABLISH`, `HARVEST-*`) and the
-`.git`/`.okf`/`tooling`/`raw`/`_staging`/`dist`/`node_modules` trees.
+Meta docs (`README`/`AGENTS`/`CLAUDE`/`CONTRIBUTING`/`ESTABLISH`/`tags.md`, `HARVEST-*`) and the
+`.git`/`.okf`/`tooling`/`raw`/`_staging`/`dist`/`node_modules`/`schema` trees. (`schema/` added
+2026-08-01: a G3-wiki bundle's own operating docs — playbook and template definitions — are
+meta, not concepts, same as `CLAUDE.md`; `tags.md` is a taxonomy index, not a concept.)
 
 ## Warnings (tolerated by OKF)
 Broken bundle-relative / relative markdown links.

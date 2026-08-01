@@ -21,9 +21,9 @@ Usage:  python3 okf-lint.py [bundle_dir]   Exit: 0 = clean; 1 = secrets or non-c
 import os, re, sys
 
 RESERVED = {"index.md", "log.md"}
-IGNORE_BASENAMES = {"README.md", "AGENTS.md", "CLAUDE.md", "CONTRIBUTING.md", "ESTABLISH.md"}
+IGNORE_BASENAMES = {"README.md", "AGENTS.md", "CLAUDE.md", "CONTRIBUTING.md", "ESTABLISH.md", "tags.md"}
 IGNORE_PREFIXES = ("HARVEST",)
-SKIP_DIRS = {".git", ".okf", "tooling", "node_modules", "raw", "_staging", "dist"}
+SKIP_DIRS = {".git", ".okf", "tooling", "node_modules", "raw", "_staging", "dist", "schema"}
 
 TYPE_VOCAB = {
     "orientation", "system", "network", "application", "integration", "dataflow", "risk",
