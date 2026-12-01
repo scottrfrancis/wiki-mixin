@@ -31,10 +31,12 @@ more wiki pages from it, cross-link them, and append a log line.
 ## Steps
 
 1. **Identify the artifact type.** Read the content. Decide which
-   of the configured entity types fits (`decision`, `meeting`,
-   `topic`, `reference`, or any custom types installed in
-   `wiki/schema/templates/`). If ambiguous, **ask the user**
-   before proceeding — do not guess.
+   type fits. Ingest creates `decision`, `meeting` and
+   `reference` pages, plus any custom types installed in
+   `wiki/schema/templates/`. A new `person`, `project` or
+   `topic` is flagged for the user, who creates it (step 5).
+   If the type is ambiguous, **ask the user** before
+   proceeding; do not guess.
 
 2. **Preserve the source if it's a paste.** Pastes are lossy
    relative to a file drop because there's no provenance. Save
@@ -50,9 +52,16 @@ more wiki pages from it, cross-link them, and append a log line.
 4. **Generate the wiki page.**
    - Filename: for entities that scope by date (`meeting`,
      `decision`), use `<YYYY-MM-DD>-<slug>.md`. For entities that
-     scope by name (`topic`, `reference`), use `<slug>.md`.
+     scope by name (`topic`, `reference`, `person`, `project`),
+     use `<slug>.md`.
    - Frontmatter: fill all required fields. New pages start
      `status: draft`. Set `sources:` to the raw path or URL.
+   - `visibility` and `domain`: copy both from the frontmatter
+     of `wiki/index.md`, replacing the template's
+     `<project-domain>` placeholder. Never leave the placeholder
+     in a page. You may raise visibility when the source calls
+     for it (`private` to `sensitive`); never lower it below the
+     `wiki/index.md` default without asking the user.
    - Body: follow the template structure. Be terse; the page is
      the *compiled synthesis*, not the transcript.
 
@@ -81,9 +90,16 @@ more wiki pages from it, cross-link them, and append a log line.
    2026-04-29 ingested MEETING-2026-04-29-vendor-sync; cross-linked 3 people, 1 project, added 1 decision draft.
    ```
 
-9. **Report to the user.** Summarize: what page(s) were created,
-   what existing pages were updated, what entities you flagged as
-   unknown for follow-up.
+9. **Run the linter.** From the project root, run
+   `python3 .okf/okf-lint.py wiki`. Fix conformance failures on
+   pages written in this ingest. Report any other failure, such
+   as a secrets finding or a page this ingest did not write,
+   without fixing it. If `python3` or the script is missing,
+   say so in the report.
+
+10. **Report to the user.** Summarize: what page(s) were created,
+    what existing pages were updated, what entities you flagged
+    as unknown for follow-up, and the linter's `RESULT:` line.
 
 ## Hard rules
 
@@ -103,10 +119,12 @@ more wiki pages from it, cross-link them, and append a log line.
   the input itself, not cross-cutting entity pointers.
 - **`status: draft` on every new page.** The user promotes to
   `accepted` after review.
+- **Every page carries `visibility` and `domain`**, copied from
+  `wiki/index.md` (step 4).
 - **One artifact may produce multiple pages.** A meeting can also
-  produce a decision page if a decision was made; a reference can
-  also seed a topic page if there's enough material. Create both
-  and cross-link.
+  produce a decision page if a decision was made; create both and
+  cross-link. A reference with enough material for a topic page
+  gets the topic flagged for the user, like any other topic.
 - **If the artifact doesn't fit any configured type, ask.** Don't
   invent a new entity type; surface the question. The user may
   add a template later or decide the artifact belongs in raw-only.
@@ -126,6 +144,7 @@ Agent:
 2. Identifies as `meeting` type.
 3. Creates `wiki/meetings/2026-04-29-vendor-sync.md` with
    participants, projects, topics extracted, status: draft,
+   `visibility` and `domain` copied from `wiki/index.md`,
    sources cite the paste.
 4. Notices the meeting decided to switch from MongoDB to
    PostgreSQL. Creates `wiki/decisions/2026-04-29-postgres-over-mongo.md`
@@ -138,7 +157,9 @@ Agent:
 6. Notices `Database migration` — no topic page yet (and `topic`
    is in the active type set). Flags for user: "Create a topic
    page for `database-migration`?"
-7. Appends log line; reports.
+7. Appends log line.
+8. Runs `python3 .okf/okf-lint.py wiki` (`RESULT: PASS ✓`) and
+   reports.
 
 ### File drop
 
@@ -153,14 +174,15 @@ Agent:
    why-it-matters-here, highlights with citations,
    `sources: [raw/vendor-roadmap-2026.pdf]`, status: draft.
 4. Cross-links to any project pages mentioned.
-5. Appends log line; reports.
+5. Appends log line, runs the linter, reports.
 
 ## Failure modes
 
 | Failure | What to do |
 |---------|------------|
 | Type ambiguous | Ask the user; do not guess. |
-| Required template fields can't be filled from content | Leave them empty in frontmatter; flag in the report so the user can fill in. |
+| Required template fields can't be filled from content | Leave them empty in frontmatter; flag in the report so the user can fill in. `visibility` and `domain` are the exception: they always come from `wiki/index.md`. |
+| `wiki/index.md` is missing or has no `domain` | Ask the user for the domain; do not leave `<project-domain>` in a page. |
 | Multiple entities collide on display_name (two `Sam`s) | Ask which one; update aliases on the chosen page. |
 | Source is too long for one wiki page | Produce a TL;DR page and cite the raw; do not split into multiple pages just to avoid length. |
 | Agent uncertain whether to create a new entity | Flag for user; do not create. |

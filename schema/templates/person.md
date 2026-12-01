@@ -23,6 +23,8 @@ Example: `wiki/people/sandra-chen.md`
 id: PERSON-<slug>
 type: person
 status: draft           # draft | accepted | stale | archived
+visibility: private     # public | family | private | sensitive; default from wiki/index.md
+domain: <project-domain> # copy from wiki/index.md, e.g. client:acme
 kind: human             # human | synthetic | fictitious
 display_name: ""        # how this person is referred to in wiki prose
 full_name: ""           # formal version if different from display_name
@@ -38,7 +40,7 @@ sources: []             # raw paths or wiki pages where first mentioned
 ---
 ```
 
-Required: `id`, `type`, `status`, `kind`, `display_name`. Others
+Required: `id`, `type`, `status`, `visibility`, `domain`, `kind`, `display_name`. Others
 optional but encouraged for any active stakeholder.
 
 ## Body structure

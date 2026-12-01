@@ -67,6 +67,16 @@ case("secret leak (AWS key)",
 case("non-root index must not have frontmatter",
      {"index.md": INDEX, "log.md": LOG, "sub/index.md": '---\ntype: system\n---\n# x\n'}, False, "index")
 
+# --- wiki-mixin v2.1: template-shaped pages ---
+case("GIVEN inline YAML comments WHEN linting THEN values are read without the comment",
+     {"index.md": INDEX, "log.md": LOG,
+      "c.md": "---\ntype: meeting   # meeting\nvisibility: private   # public | private\n"
+              "domain: infra   # bundle domain\n---\n# c\n"}, True)
+case("GIVEN an unfilled <placeholder> domain WHEN linting THEN conformance fails",
+     {"index.md": INDEX, "log.md": LOG, "c.md": concept(dom="<project-domain>")}, False, "placeholder")
+case("GIVEN a saved lint report WHEN linting THEN it is skipped as meta",
+     {"index.md": INDEX, "log.md": LOG, "lint-report-2026-11-30.md": "# lint report\n"}, True)
+
 def main():
     fails = 0
     for name, files, want_pass, needle in CASES:

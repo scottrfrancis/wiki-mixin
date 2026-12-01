@@ -1,4 +1,4 @@
-<!-- wiki-mixin: begin v2.0 -->
+<!-- wiki-mixin: begin @VERSION@ -->
 ## Wiki — Karpathy-pattern compiled knowledge
 
 This project carries a Karpathy-pattern wiki at `wiki/`. The wiki is
@@ -32,8 +32,9 @@ ingest  →  compile (during ingest)  →  query  →  lint
   filtered by frontmatter, synthesizes, cites every claim.
 - **Retag** — the user adjusts taxonomy; the agent updates
   affected pages and the tag inventory.
-- **Lint** — periodic health check; reports orphans, broken
-  links, stale drafts, tag desync. Never auto-fixes.
+- **Lint** — periodic health check. Runs
+  `python3 .okf/okf-lint.py wiki` first, then reports orphans,
+  broken links, stale drafts and tag desync. Never auto-fixes.
 
 ### Configured entity types
 
@@ -43,9 +44,14 @@ The default install ships these types under `wiki/`:
 - `meetings/` — conversations producing wiki pages
 - `topics/` — recurring subjects with developing prose
 - `references/` — external sources read
-- `people/` — stakeholders, sponsors, vendors, customer contacts —
+- `projects/` — bodies of work with a goal, an owner and an end
+  state: workstreams, engagement phases, migrations
+- `people/` — stakeholders, sponsors, vendors, customer contacts:
   anyone who matters to the project but isn't tracked by git
   (codebase contributors are already tracked there)
+
+`wiki/index.md` is the bundle root. Its frontmatter sets the
+default `visibility` and `domain` that every new page copies.
 
 Templates and playbooks for each live in `wiki/schema/`. To add a
 new entity type, drop a template at
@@ -70,10 +76,7 @@ pattern:
    ingest. Subsequent reads cite the existing summary. If the
    summary is wrong, fix the summary; don't re-summarize on the
    fly.
-5. **No new entity pages during ingest** beyond what's in the
-   template set. If a meeting mentions a new person, project,
-   or topic and the type is configured, **flag** them for the
-   user. Do not create.
+5. **No new `person`, `project`, or `topic` pages during ingest.** Flag them for the user, who creates them deliberately. Decision, meeting and reference pages may be created during ingest because they record the input itself.
 6. **Canonical names with aliases.** Wiki pages refer to
    entities by their canonical `display_name`. Match incoming
    transcript forms against `display_name`, `full_name`, and
@@ -84,10 +87,13 @@ pattern:
 8. **Append-only `wiki/log.md`.** Newest at the top, one line
    per substantive operation, dated. Skipping log lines breaks
    the "what happened recently" shortcut.
+9. **Every page carries `visibility` and `domain`.** Copy both from the frontmatter of `wiki/index.md`, the bundle root, unless the source calls for a stricter visibility. `python3 .okf/okf-lint.py wiki` fails any page without them.
 
 ### How the user invokes the agent
 
-Slash commands (Copilot prompts) the install lays down:
+The install lays down the same four slash commands for both
+harnesses: Copilot prompts in `.github/prompts/` and Claude Code
+commands in `.claude/commands/`.
 
 - `/wiki-ingest` — ingest a paste or a named file
 - `/wiki-query` — query the wiki; `--save` files the answer back
@@ -105,7 +111,7 @@ operational contract.
 
 ### Where to find the templates
 
-`wiki/schema/templates/{decision,meeting,topic,reference}.md` —
+`wiki/schema/templates/{decision,meeting,person,project,reference,topic}.md` —
 read the relevant template before producing a wiki page of that
 type. Frontmatter required fields are non-negotiable; body
 structure is the recommended shape.

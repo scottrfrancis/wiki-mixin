@@ -17,6 +17,8 @@ Example: `wiki/decisions/2026-04-29-postgres-over-mongo.md`
 id: DECISION-2026-04-29-<slug>
 type: decision
 status: draft           # draft | accepted | superseded | reversed
+visibility: private     # public | family | private | sensitive; default from wiki/index.md
+domain: <project-domain> # copy from wiki/index.md, e.g. client:acme
 date: 2026-04-29
 deciders: []            # who participated in the decision
 participants: []        # broader list, including informants
@@ -29,7 +31,7 @@ superseded_by: ~        # decision id that replaces this
 ---
 ```
 
-Required: `id`, `type`, `status`, `date`, `sources`. Others optional
+Required: `id`, `type`, `status`, `visibility`, `domain`, `date`, `sources`. Others optional
 but encouraged.
 
 ## Body structure

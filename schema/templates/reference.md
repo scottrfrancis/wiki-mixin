@@ -18,6 +18,8 @@ Example: `wiki/references/martin-fowler-polyglot-persistence.md`
 id: REFERENCE-<slug>
 type: reference
 status: draft           # draft | accepted | stale | archived
+visibility: private     # public | family | private | sensitive; default from wiki/index.md
+domain: <project-domain> # copy from wiki/index.md, e.g. client:acme
 date_read: 2026-04-29   # when this was added to the wiki
 url: ~                  # source URL if applicable
 authors: []
@@ -30,7 +32,7 @@ topics: []              # which topics this reference contributes to
 ---
 ```
 
-Required: `id`, `type`, `status`, `date_read`. Plus enough source
+Required: `id`, `type`, `status`, `visibility`, `domain`, `date_read`. Plus enough source
 metadata to find the original (`url` or `sources`).
 
 ## Body structure
