@@ -2,6 +2,12 @@
 _staging/
 dist/*.zip
 
+# Python bytecode from the test scripts
+__pycache__/
+
+# Local agent state
+.agents/
+
 # OS / editor noise
 .DS_Store
 *.swp

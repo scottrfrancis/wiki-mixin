@@ -19,6 +19,8 @@ Example: `wiki/topics/database-choice.md`
 id: TOPIC-<slug>
 type: topic
 status: draft           # draft | accepted | stale | archived
+visibility: private     # public | family | private | sensitive; default from wiki/index.md
+domain: <project-domain> # copy from wiki/index.md, e.g. client:acme
 created: 2026-04-29
 updated: 2026-04-29
 tags: []                # filter labels (must exist in wiki/tags.md)
@@ -27,7 +29,7 @@ derived_from: []        # if filed back from a query, list pages it synthesized
 ---
 ```
 
-Required: `id`, `type`, `status`, `created`, `updated`.
+Required: `id`, `type`, `status`, `visibility`, `domain`, `created`, `updated`.
 
 ## Body structure
 

@@ -7,14 +7,17 @@ federation of bundles (each bundle is a dir with a root index.md carrying `okf_v
 Over OKF v0.1 this profile ADDS, as hard checks:
   - `type` must be in the vocabulary (not merely present),
   - `visibility` required and in {public, family, private, sensitive},
-  - `domain` required (non-empty; value is open-ended — client:<name> etc.),
+  - `domain` required (non-empty, not a whole-value `<placeholder>`; value is open-ended —
+    client:<name> etc.),
 kept from v0.1:
   - SECRETS GATE (hard fail) — no token-shaped secret values,
   - reserved files: index.md is a bundle root iff it has `okf_version`; an index.md with other
     frontmatter (no okf_version) is illegal; log.md is reserved,
   - link audit (warning only).
-Meta files (README/AGENTS/CLAUDE/CONTRIBUTING/ESTABLISH, HARVEST-*) and the tooling/.okf/.git
-trees are not concepts and are skipped.
+Frontmatter values are read as scalars: surrounding quotes and a trailing YAML ` # comment` are
+stripped, so a template-shaped `visibility: private   # public | private` reads as `private`.
+Meta files (README/AGENTS/CLAUDE/CONTRIBUTING/ESTABLISH, tags.md, HARVEST-*, lint-report-*) and
+the tooling/.okf/.git/raw/schema trees are not concepts and are skipped.
 
 Usage:  python3 okf-lint.py [bundle_dir]   Exit: 0 = clean; 1 = secrets or non-conformant.
 """
@@ -22,7 +25,7 @@ import os, re, sys
 
 RESERVED = {"index.md", "log.md"}
 IGNORE_BASENAMES = {"README.md", "AGENTS.md", "CLAUDE.md", "CONTRIBUTING.md", "ESTABLISH.md", "tags.md"}
-IGNORE_PREFIXES = ("HARVEST",)
+IGNORE_PREFIXES = ("HARVEST", "lint-report-")
 SKIP_DIRS = {".git", ".okf", "tooling", "node_modules", "raw", "_staging", "dist", "schema"}
 
 TYPE_VOCAB = {
@@ -46,6 +49,8 @@ SECRET_PATTERNS = [
         r"(?i)\b(token|secret|api[_-]?key|password|passwd|client[_-]?secret)\b\s*[:=]\s*[\"']?([A-Za-z0-9._\-/+]{16,})[\"']?")),
 ]
 LINK = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
+INLINE_COMMENT = re.compile(r"\s+#.*$")
+UNFILLED = re.compile(r"^<[^>]*>$")
 
 
 def frontmatter(text):
@@ -58,8 +63,14 @@ def frontmatter(text):
 
 
 def fm_get(fm, key):
-    m = re.search(rf"(?m)^{re.escape(key)}:\s*(.+?)\s*$", fm)
-    return m.group(1).strip().strip("\"'") if m else None
+    """Return the scalar value of `key`, without quotes or a trailing YAML ` # comment`."""
+    m = re.search(rf"(?m)^{re.escape(key)}:[ \t]*(.*?)\s*$", fm)
+    if not m:
+        return None
+    value = m.group(1)
+    if not value.startswith(("'", '"')):
+        value = INLINE_COMMENT.sub("", value)
+    return value.strip().strip("\"'") or None
 
 
 def scan_secrets(rel, text, fails):
@@ -114,8 +125,11 @@ def lint_bundle(root):
                 conformance.append(f"{rel}: missing required `visibility` (public|family|private|sensitive)")
             elif vis not in VISIBILITY:
                 conformance.append(f"{rel}: `visibility: {vis}` invalid (public|family|private|sensitive)")
-            if not fm_get(fm, "domain"):
+            dom = fm_get(fm, "domain")
+            if not dom:
                 conformance.append(f"{rel}: missing required `domain`")
+            elif UNFILLED.match(dom):
+                conformance.append(f"{rel}: `domain: {dom}` is an unfilled template placeholder")
 
         for target in LINK.findall(body):
             t = target.split("#")[0].strip()

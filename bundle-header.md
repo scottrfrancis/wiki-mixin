@@ -1,4 +1,4 @@
-# Wiki mix-in v2.0 — Single-file Installer
+# Wiki mix-in @VERSION@: single-file installer
 
 A drop-in Karpathy-pattern wiki for any project. This single
 markdown file contains everything: a human-readable manifest, a
@@ -7,21 +7,25 @@ coding agent, and the encoded payload.
 
 **Designed for**: VSCode + GitHub Copilot (Enterprise tier; Opus
 4.5 or comparable) **or** Claude Code. The same install prompt
-works in either — see Step 2. No admin rights required. No
+works in either (see Step 2). No admin rights required. No
 external network calls. No clone of any external repo.
 
 ---
 
 ## What this installs
 
-Five entity types under `wiki/` (decisions, meetings, topics,
-references, people), the operating playbooks (ingest, query,
-retag, lint), and slash commands for both **Copilot prompts**
+Six entity types under `wiki/` (decisions, meetings, people,
+projects, references, topics), the bundle root `wiki/index.md`
+that sets each new page's default `visibility` and `domain`, the
+operating playbooks (ingest, query, retag, lint), and slash
+commands for both **Copilot prompts**
 (`.github/prompts/wiki-*.prompt.md`) and **Claude Code commands**
-(`.claude/commands/wiki-*.md`) — `/wiki-ingest`, `/wiki-query`,
+(`.claude/commands/wiki-*.md`): `/wiki-ingest`, `/wiki-query`,
 `/wiki-retag`, `/wiki-lint`. Plus the cross-tool `AGENTS.md`
-baseline and tool-specific guidance files (`.github/copilot-instructions.md`,
-`CLAUDE.md`, `wiki/CLAUDE.md`).
+baseline, tool-specific guidance files (`.github/copilot-instructions.md`,
+`CLAUDE.md`, `wiki/CLAUDE.md`), and the `.okf/` toolchain: an
+OKF-S v0.2 linter, scaffold and renderer, three standard-library
+Python scripts.
 
 Tools you don't use produce inert files (a `.github/prompts/`
 directory does nothing if you have no Copilot, and vice versa).
@@ -32,7 +36,7 @@ in step 1 below (`_wiki-mixin-staging/MANIFEST.md`).
 
 ---
 
-## Step 1 — Extract (PowerShell, no admin)
+## Step 1: Extract (PowerShell, no admin)
 
 Save this entire file to your project root as
 `wiki-mixin-INSTALL.md`. Open PowerShell in that directory:
@@ -65,18 +69,19 @@ Write-Host "Extracted to $dest. Open Copilot Chat in VSCode and proceed to Step 
 
 Verify `_wiki-mixin-staging/` now exists. Optionally read
 `_wiki-mixin-staging/MANIFEST.md` to review what's about to be
-installed.
+installed. The tree includes a hidden `.okf/` directory, which
+`Get-ChildItem -Force` or `ls -la` shows.
 
 > **macOS / Linux alternative to PowerShell:** If you're on a Unix
 > shell, you can extract directly from the debug zip the bundle
 > publishes alongside `wiki-mixin-INSTALL.md`:
-> `unzip dist/wiki-mixin-v2.0-staging.zip -d _wiki-mixin-staging`.
+> `unzip dist/wiki-mixin-@VERSION@-staging.zip -d _wiki-mixin-staging`.
 > The PowerShell snippet exists for the no-admin Windows case;
 > the result is identical.
 
 ---
 
-## Step 2 — Install (in your AI coding agent)
+## Step 2: Install (in your AI coding agent)
 
 1. Open the project in your editor.
 2. Open your AI coding agent's chat:
@@ -86,8 +91,9 @@ installed.
 3. Copy the entire **Install Prompt** below (everything between
    the `=== BEGIN INSTALL PROMPT ===` and `=== END INSTALL
    PROMPT ===` markers) and paste it into the chat input.
-4. Send. The agent will read the staging directory, do the file
-   moves and merges, and report a summary.
+4. Send. The agent will read the staging directory, ask you for
+   the wiki's domain and default visibility, do the file moves
+   and merges, run the linter, and report a summary.
 5. After install completes:
    - **Copilot users**: reload VSCode so the four `/wiki-*` slash
      prompts register.
@@ -101,16 +107,18 @@ If anything looks off in the agent's plan before it executes, say
 ### === BEGIN INSTALL PROMPT ===
 
 ```
-You are installing the wiki mix-in v2.0 (OKF-S v0.2) into
+You are installing the wiki mix-in @VERSION@ (OKF-S v0.2) into
 this project. The staging directory _wiki-mixin-staging/ at the
 project root contains the files to install. Read them all
 first, then execute the install steps below. Do not skip the
-read step — the schema files (playbooks, templates) are part of
+read step: the schema files (playbooks, templates) are part of
 the runtime contract.
 
 == INPUTS ==
 
-Read every file under _wiki-mixin-staging/, including:
+Read every file under _wiki-mixin-staging/. The tree includes a
+hidden .okf/ directory that plain `ls` does not show; list it
+with `ls -la` or `find _wiki-mixin-staging -type f`. The files:
 - MANIFEST.md  (target paths and what each file does)
 - AGENTS-block.md
 - copilot-instructions-block.md
@@ -120,31 +128,48 @@ Read every file under _wiki-mixin-staging/, including:
 - wiki-CLAUDE.md
 - commands/wiki-{ingest,query,retag,lint}.md
 - schema/playbooks/{ingest,query,retag,lint}.md
-- schema/templates/{decision,meeting,topic,reference,person}.md
+- schema/templates/{decision,meeting,person,project,reference,topic}.md
+- index-starter.md
 - tags-starter.md
 - log-starter.md
+- .okf/{okf-lint.py,okf-scaffold.py,okf-render.py,OKF-S-v0.2.md}
 
 == PRE-FLIGHT CHECKS ==
 
 Before any writes, verify and report:
 1. Is the project a git repository? (run `git rev-parse
    --is-inside-work-tree` or check for .git/)
-2. If yes: is there a remote, and is its URL public-looking?
-   (e.g., github.com/* without :private metadata, GitLab public)
-   Otherwise treat as private. If unsure, ask the user.
-3. Does AGENTS.md exist at project root?
+2. If yes: list the remotes (`git remote -v`). Report them as
+   found. Do not guess whether the repo is public or private
+   from the URL; step 9 asks the user.
+3. Does an agents file exist at the project root? Match the
+   name case-insensitively (AGENTS.md, agents.md, Agents.md,
+   ...) and report the exact filename found. If two case
+   variants exist, stop and ask the user which one to use.
 4. Does .github/copilot-instructions.md exist?
-5. Does wiki/ already exist?
+5. Does wiki/ already exist? Does wiki/index.md exist, and does
+   its frontmatter carry `okf_version`?
 6. Does .gitignore exist?
-7. **Prior-install detection** — scan for any of these signals
+7. **Prior-install detection**: scan for any of these signals
    and treat the install as an UPGRADE if any are present:
-   - A `<!-- wiki-mixin: begin vX.Y -->` marker block in
-     AGENTS.md, .github/copilot-instructions.md, or .gitignore
-     (regex: `<!-- wiki-mixin: begin v\d+\.\d+ -->`)
+   - A `<!-- wiki-mixin: begin vX.Y -->` marker block in the
+     agents file from check 3, .github/copilot-instructions.md,
+     CLAUDE.md, or .gitignore
+     (regex: `wiki-mixin: begin v\d+\.\d+`)
    - A line matching `installed wiki-mixin v` or
      `upgraded wiki-mixin` in wiki/log.md
    Report either "Detected prior install: vX.Y" (capture the
    highest version found) or "First install."
+8. Is `python3` on the PATH (`python3 --version`)? If not, the
+   install still proceeds and skips the lint in step 11.
+9. Unless wiki/index.md already carries both, ask the user for:
+   - the wiki's domain, an open-ended label such as
+     `client:acme` or `infra`;
+   - the default visibility for new pages: public, family,
+     private or sensitive. Suggest `private`. `family` is for a
+     household or close personal circle; a project or client
+     wiki uses `private` (the team that can read the repo) or
+     `sensitive` (a narrower group).
 
 Print these findings before doing any writes.
 
@@ -155,104 +180,138 @@ If a step would clobber existing user content, ASK before
 proceeding.
 
 1. **Create the wiki/ runtime tree** if absent:
-   wiki/{decisions,meetings,topics,references,people,raw}/
+   wiki/{decisions,meetings,people,projects,references,topics,raw}/
    wiki/schema/{playbooks,templates}/
    Add .gitkeep to each entity dir except wiki/raw/.
 
-2. **Install schema** — copy each file from
+2. **Install schema**: copy each file from
    _wiki-mixin-staging/schema/playbooks/ to
    wiki/schema/playbooks/ and from
    _wiki-mixin-staging/schema/templates/ to
    wiki/schema/templates/.
    - **First install** (no prior-install signal from check 7):
      if a target exists with different content, treat as
-     user-customized — show the diff and DEFAULT TO PRESERVE,
+     user-customized. Show the diff and DEFAULT TO PRESERVE;
      ask before overwriting.
    - **Upgrade** (prior-install signal present): differing files
-     are an expected schema bump — DEFAULT TO REPLACE, list the
-     filenames being upgraded and the line-count delta in the
-     report. Only stop to ask if a file's diff is large enough
-     to suggest user customization on top of an old install
-     (e.g., target diverges from staged in places the staged
-     v1.0 schema also diverges from a hypothetical v0.x — best
-     proxy: the target contains identifiers/tokens absent from
-     the staged version). When in doubt, ask.
+     are an expected schema bump. DEFAULT TO REPLACE, and list
+     the filenames being upgraded and the line-count delta in
+     the report. Stop to ask only if a file looks customized on
+     top of the old install. Best proxy: the target contains
+     identifiers or tokens absent from the staged version. When
+     in doubt, ask.
 
-3. **Install starter files** — copy
+3. **Install starter files**: copy
    _wiki-mixin-staging/tags-starter.md to wiki/tags.md and
    _wiki-mixin-staging/log-starter.md to wiki/log.md, but
    ONLY if those targets don't already exist. If they exist,
    leave them alone (this rule holds for both first install
-   and upgrade — these files accumulate user content).
+   and upgrade; these files accumulate user content).
 
-4. **Install Copilot prompts** — copy each
+4. **Create the bundle root wiki/index.md**:
+   - If absent: copy _wiki-mixin-staging/index-starter.md to
+     wiki/index.md, replace `<project-domain>` with the domain
+     from check 9, and set `visibility:` to the default from
+     check 9. Keep the trailing comments.
+   - Never overwrite an existing wiki/index.md.
+   - If it exists and carries `okf_version`: keep it. If it
+     lacks `visibility` or `domain`, show the lines you would
+     add and ask before adding them. Add nothing else.
+   - If it exists without `okf_version`: show it to the user
+     and ask how to proceed. The linter fails an index.md that
+     has frontmatter but no `okf_version`.
+
+5. **Install the OKF toolchain**: copy _wiki-mixin-staging/.okf/
+   to .okf/ at the project root (okf-lint.py, okf-scaffold.py,
+   okf-render.py, OKF-S-v0.2.md). Create .okf/ if absent. These
+   are whole-file mix-in artifacts: overwrite without asking,
+   and report each file whose content changed (path + "updated"
+   or "unchanged").
+
+6. **Install Copilot prompts**: copy each
    _wiki-mixin-staging/prompts/wiki-*.prompt.md to
    .github/prompts/wiki-*.prompt.md. Create .github/prompts/
-   if absent. These are whole-file mix-in artifacts: overwrite
-   without asking, and report each file whose content changed
-   (path + "updated" or "unchanged").
+   if absent. Same overwrite-and-report discipline as step 5.
 
-5. **Install path-scoped instruction** — copy
-   _wiki-mixin-staging/instructions-wiki.md to
-   .github/instructions/wiki.instructions.md. Create
-   .github/instructions/ if absent. Same overwrite-and-report
-   discipline as step 4.
+7. **Install path-scoped instructions and Claude Code
+   commands**, creating directories as needed. Same
+   overwrite-and-report discipline as step 5.
+   - _wiki-mixin-staging/instructions-wiki.md to
+     .github/instructions/wiki.instructions.md (Copilot)
+   - _wiki-mixin-staging/wiki-CLAUDE.md to wiki/CLAUDE.md,
+     which Claude Code loads whenever the working directory
+     is under wiki/
+   - each _wiki-mixin-staging/commands/wiki-*.md to
+     .claude/commands/wiki-*.md
 
-5b. **Install Claude Code slash commands** — copy each
-    _wiki-mixin-staging/commands/wiki-*.md to
-    .claude/commands/wiki-*.md. Create .claude/commands/ if
-    absent. Same overwrite-and-report discipline as step 4.
+8. **Merge the three marker blocks**:
 
-5c. **Install Claude Code path-scoped instruction** — copy
-    _wiki-mixin-staging/wiki-CLAUDE.md to wiki/CLAUDE.md. This
-    file is auto-loaded by Claude Code whenever the working
-    directory is under wiki/. Same overwrite-and-report
-    discipline as step 4.
+       Target                             Source in _wiki-mixin-staging/
+       agents file found by check 3       AGENTS-block.md
+       .github/copilot-instructions.md    copilot-instructions-block.md
+       CLAUDE.md                          CLAUDE-block.md
 
-6. **Merge AGENTS.md**:
-   - If absent: create AGENTS.md with the content of
-     _wiki-mixin-staging/AGENTS-block.md.
+   For each target:
+   - If absent: create it with the content of the source. For
+     the agents file, create AGENTS.md.
    - If present: find any existing block bracketed by
-     `<!-- wiki-mixin: begin v\d+\.\d+ -->` ... `<!-- wiki-mixin: end -->`
-     markers (match any version). If found, replace its
-     contents in place — the staged block carries v1.0 markers
-     and overwrites whatever version was there. If not found,
-     append the staged block to the end of AGENTS.md.
+     `<!-- wiki-mixin: begin v\d+\.\d+ -->` ...
+     `<!-- wiki-mixin: end -->` markers (match any version). If
+     found, replace its contents in place. If not found, append
+     the staged block to the end of the file.
+   - Merge into the agents file found by check 3 under its
+     existing name. Never create a second agents file whose
+     name differs only in case.
+   - The staged block carries @VERSION@ markers and replaces
+     whatever version was there.
    - **User edits outside the marker block survive
      unchanged.** Edits *inside* the marker block are
-     mix-in-owned and will be replaced — call this out
+     mix-in-owned and will be replaced. Call this out
      explicitly in the report when an existing block is found.
 
-7. **Merge .github/copilot-instructions.md**: same
-   create-or-marker-merge logic as step 6, using
-   _wiki-mixin-staging/copilot-instructions-block.md as the
-   source. Same outside-vs-inside marker discipline.
+9. **Update .gitignore**: ask the user to choose one posture.
+   Do not infer it from the remote. Write the posture inside a
+   `# wiki-mixin: begin @VERSION@` / `# wiki-mixin: end` block,
+   replacing any existing wiki-mixin block, one pattern per
+   line. Put every comment on its own line: git reads a
+   trailing `# ...` as part of the pattern. Create .gitignore
+   if absent; if the project is not a git repository, ask
+   whether to write it at all.
+   - **Shared** (default for a private repo): tracks wiki text
+     so citations resolve on any clone, and ignores binaries
+     under wiki/raw/:
 
-7b. **Merge CLAUDE.md**: same create-or-marker-merge logic as
-    step 6, using _wiki-mixin-staging/CLAUDE-block.md as the
-    source. Same outside-vs-inside marker discipline. (CLAUDE.md
-    is the Claude Code analog of .github/copilot-instructions.md
-    — project-level guidance the agent reads on every session.)
+         wiki/raw/**/*.pdf
+         wiki/raw/**/*.doc*
+         wiki/raw/**/*.ppt*
+         wiki/raw/**/*.xls*
+         wiki/raw/**/*.zip
+         wiki/raw/**/*.png
+         wiki/raw/**/*.jp*g
+         wiki/raw/**/*.mp3
+         wiki/raw/**/*.mp4
+         wiki/raw/**/*.m4a
+         wiki/raw/**/*.wav
 
-8. **Update .gitignore**:
-   - If git is present and the remote looks PUBLIC (or the user
-     said "treat as public"), add wiki/ to .gitignore inside a
-     wiki-mixin marker block — the user can curate content
-     privately and copy publishable subsets later.
-   - If git is private OR not present, add only wiki/raw/ to
-     .gitignore inside a wiki-mixin marker block — content is
-     trackable, raw inputs are kept out of source control.
-   - In either case, ASK the user once to confirm the posture
-     before writing.
+   - **Public repo**: ignores wiki/.
+   - **Local only**: ignores wiki/ and .okf/, whatever the
+     remote's visibility.
 
-9. **Append the install line to wiki/log.md** at the TOP of the
-   file (per log convention — newest first):
-   - **First install**: `<YYYY-MM-DD> installed wiki-mixin v1.0.`
-   - **Upgrade** (prior-install signal from check 7):
-     `<YYYY-MM-DD> upgraded wiki-mixin to v1.0 (from vX.Y).`
-     where vX.Y is the highest version detected in pre-flight.
+10. **Append the install line to wiki/log.md** at the top of
+    the log (newest first):
+    - **First install**: `<YYYY-MM-DD> installed wiki-mixin @VERSION@.`
+    - **Upgrade** (prior-install signal from check 7):
+      `<YYYY-MM-DD> upgraded wiki-mixin to @VERSION@ (from vX.Y).`
+      where vX.Y is the highest version detected in pre-flight.
 
-10. **Cleanup**: delete _wiki-mixin-staging/ entirely. Then ask
+11. **Lint**: if check 8 found python3, run
+    `python3 .okf/okf-lint.py wiki` from the project root and
+    report its output. An empty install prints `RESULT: PASS`.
+    On FAIL, stop before cleanup, show the failures, and do not
+    edit pages to make the linter pass; the user decides. If
+    python3 is missing, skip this step and say so.
+
+12. **Cleanup**: delete _wiki-mixin-staging/ entirely. Then ask
     the user whether to delete the original
     wiki-mixin-INSTALL.md (the file they pasted from). Default
     yes; confirm before deleting.
@@ -262,11 +321,16 @@ proceeding.
 Print a summary:
 - Mode: first install or upgrade-from-vX.Y
 - Files created (paths, count)
-- Files merged (paths, marker version replaced → inserted)
-- Files overwritten (prompts, instructions-wiki — with
-  "updated" or "unchanged" status)
+- Files merged (paths, marker version replaced → inserted),
+  with the agents file's exact name
+- Files overwritten (prompts, instructions, commands, .okf/,
+  each "updated" or "unchanged")
 - Schema files (per file: created / replaced / preserved)
-- .gitignore posture chosen (public or private)
+- wiki/index.md: created, kept or updated, with its domain and
+  visibility
+- .gitignore posture chosen: Shared, Public repo or Local only
+- Linter result: the `RESULT:` line from step 11, or "skipped:
+  python3 not found"
 - Slash prompts registered (will appear after VSCode reload)
 - Any warnings or skipped steps with reasons
 
@@ -296,16 +360,19 @@ End by reminding the user:
   (preserve) and upgrade (replace) per step 2; honor the
   default but always show the diff.
 - The pre-flight check output is mandatory; do not skip it.
-- This install does not modify project source code, run any
-  binaries, or make network calls. If it ever wants to, refuse
-  and surface the issue.
+- This install does not modify project source code or make
+  network calls. Apart from the read-only git and python3
+  queries in pre-flight, the only program it runs is the
+  bundled linter in step 11, which reads wiki/ and writes
+  nothing. If it ever wants to run anything else, refuse and
+  surface the issue.
 ```
 
 ### === END INSTALL PROMPT ===
 
 ---
 
-## Step 3 — After install
+## Step 3: After install
 
 - **Copilot**: Reload VSCode (`Ctrl+Shift+P` → `Developer: Reload
   Window`). Try `/wiki-ingest` in Copilot Chat to confirm the
@@ -313,6 +380,9 @@ End by reminding the user:
 - **Claude Code**: Open a new Claude Code session in the project
   (or reload current). Try `/wiki-ingest` to confirm the slash
   commands register.
+- Run `/wiki-lint` for a first health check. It runs
+  `python3 .okf/okf-lint.py wiki` and puts the `RESULT:` line at
+  the top of its report.
 - Read `AGENTS.md` (cross-tool) and either `wiki/CLAUDE.md`
   (Claude) or `.github/instructions/wiki.instructions.md`
   (Copilot) to see the path-scoped wiki-edit discipline.
@@ -324,21 +394,26 @@ End by reminding the user:
 
 ## Compliance / IT review notes
 
-- **Source files**: all included files are plain markdown.
-  After extraction, browse `_wiki-mixin-staging/` and read each
-  one before approving the install prompt.
-- **No executable code**: no binaries, no scripts (other than
-  the PowerShell snippet in this document, which is visible
-  above and uses only built-in cmdlets).
+- **Source files**: the bundle is plain markdown plus three
+  standard-library Python scripts in `.okf/` (`okf-lint.py`,
+  `okf-scaffold.py`, `okf-render.py`). After extraction, browse
+  `_wiki-mixin-staging/` and read each file before approving the
+  install prompt.
+- **Executable code**: the install runs only `.okf/okf-lint.py`,
+  which reads `wiki/` and writes nothing. The scaffold and render
+  scripts are installed for later use and are not run. The
+  PowerShell snippet in this document is visible above and uses
+  only built-in cmdlets. No binaries.
 - **No network calls**: every operation is local file I/O on
   the project tree.
 - **No admin rights required**: PowerShell extraction and
   Copilot file edits all stay within the user-owned project
   directory.
 - **Reversible**: every block written into existing files is
-  bracketed by `<!-- wiki-mixin: begin v2.0 -->` /
-  `<!-- wiki-mixin: end -->` markers. Removing the mix-in is
-  delete-the-marker-blocks, delete `wiki/`, delete
+  bracketed by `<!-- wiki-mixin: begin @VERSION@ -->` /
+  `<!-- wiki-mixin: end -->` markers (`#` comments in
+  `.gitignore`). Removing the mix-in is delete-the-marker-blocks,
+  delete `wiki/`, delete `.okf/`, delete
   `.github/instructions/wiki.instructions.md`, delete
   `.github/prompts/wiki-*.prompt.md`, delete
   `.claude/commands/wiki-*.md`.

@@ -16,6 +16,8 @@ Example: `wiki/meetings/2026-04-29-vendor-sync.md`
 id: MEETING-2026-04-29-<slug>
 type: meeting
 status: draft           # draft | accepted | stale | archived
+visibility: private     # public | family | private | sensitive; default from wiki/index.md
+domain: <project-domain> # copy from wiki/index.md, e.g. client:acme
 date: 2026-04-29
 participants: []        # canonical names; new names → flag during ingest
 projects: []            # project pages this meeting touched
@@ -26,7 +28,7 @@ sources: []             # raw paths to transcripts, paste files, or notes
 ---
 ```
 
-Required: `id`, `type`, `status`, `date`, `sources`.
+Required: `id`, `type`, `status`, `visibility`, `domain`, `date`, `sources`.
 
 ## Body structure
 

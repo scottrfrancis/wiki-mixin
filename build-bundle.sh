@@ -1,25 +1,38 @@
 #!/usr/bin/env bash
-# Build the wiki-mixin v1.0 deliverable: a single self-extracting markdown file.
+# Build the wiki-mixin deliverable: a single self-extracting markdown file.
 #
-# Output: mix-in/dist/wiki-mixin-INSTALL.md
+# Output: dist/wiki-mixin-INSTALL.md
 #
 # This script stages the canonical files, zips them, base64-encodes
 # the zip, and embeds it inside bundle-header.md between the
 # `<!-- BASE64-ZIP-PAYLOAD-BEGIN -->` and `<!-- BASE64-ZIP-PAYLOAD-END -->`
 # markers that the user's PowerShell snippet looks for.
 #
-# Requires: bash, zip, base64. All present by default on macOS and
+# VERSION below is the only version source. Source files carry the token @VERSION@,
+# which the build stamps into every staged *.md and into bundle-header.md.
+#
+# The build is reproducible: an unchanged source gives a byte-identical
+# dist/wiki-mixin-INSTALL.md (fixed mtimes, sorted entries, no extra attributes).
+#
+# Overrides (used by schema/tests/test_kit.py): WIKI_MIXIN_STAGING, WIKI_MIXIN_DIST.
+#
+# Requires: bash, zip, base64, sed. All present by default on macOS and
 # Linux. On Windows, run under WSL or Git Bash.
 
 set -euo pipefail
 
 MIXIN_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-STAGING="${MIXIN_DIR}/_staging"
-DIST="${MIXIN_DIR}/dist"
+STAGING="${WIKI_MIXIN_STAGING:-${MIXIN_DIR}/_staging}"
+DIST="${WIKI_MIXIN_DIST:-${MIXIN_DIR}/dist}"
 OUT="${DIST}/wiki-mixin-INSTALL.md"
-TMP_ZIP="$(mktemp -t wiki-mixin-bundle.XXXXXX).zip"
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/wiki-mixin-build.XXXXXX")"
+trap 'rm -rf "${WORK}"' EXIT
+TMP_ZIP="${WORK}/bundle.zip"
+B64_FILE="${WORK}/bundle.b64"
 
-VERSION="v2.0"   # v2.0 emits OKF-S v0.2 (adds the .okf/ toolchain); v1.0 was the G3 Karpathy wiki
+VERSION="v2.1"
+
+stamp() { sed "s/@VERSION@/${VERSION}/g"; }
 
 echo "wiki-mixin builder ${VERSION}"
 echo "  source:  ${MIXIN_DIR}"
@@ -49,6 +62,7 @@ echo "Staging project-level files..."
 cp "${MIXIN_DIR}/AGENTS-block.md"  "${STAGING}/"
 cp "${MIXIN_DIR}/tags-starter.md"  "${STAGING}/"
 cp "${MIXIN_DIR}/log-starter.md"   "${STAGING}/"
+cp "${MIXIN_DIR}/index-starter.md" "${STAGING}/"
 cp "${MIXIN_DIR}/MANIFEST.md"      "${STAGING}/"
 
 echo "Staging Copilot shims..."
@@ -61,11 +75,29 @@ cp "${MIXIN_DIR}/harnesses/claude-code/CLAUDE-block.md"   "${STAGING}/"
 cp "${MIXIN_DIR}/harnesses/claude-code/wiki-CLAUDE.md"    "${STAGING}/"
 cp "${MIXIN_DIR}/harnesses/claude-code/commands/"*.md     "${STAGING}/commands/"
 
-# 3. Zip the staging dir (contents only, no top-level dir)
-echo "Zipping..."
-( cd "${STAGING}" && zip -r -q "${TMP_ZIP}" . )
+# 3. Stamp the version into every staged markdown file
+echo "Stamping ${VERSION}..."
+while IFS= read -r -d '' f; do
+  stamp <"${f}" >"${f}.stamped"
+  mv "${f}.stamped" "${f}"
+done < <(find "${STAGING}" -type f -name '*.md' -print0)
 
-# 4. Compute size + sha256 for the manifest
+# Every install marker must name VERSION. A literal version left in a source
+# file would install a block that the next upgrade misreads.
+STRAY=$(grep -rhoE 'wiki-mixin: begin v[0-9]+\.[0-9]+' "${STAGING}" | sort -u | grep -vxF "wiki-mixin: begin ${VERSION}" || true)
+if [ -n "${STRAY}" ]; then
+  echo "error: staged files carry install markers other than ${VERSION}:" >&2
+  echo "${STRAY}" >&2
+  exit 1
+fi
+
+# 4. Zip the staging dir (contents only, no top-level dir), reproducibly:
+#    fixed mtimes, sorted entries, no extra attributes, no directory entries.
+echo "Zipping..."
+find "${STAGING}" -exec touch -t 202601010000 {} +
+( cd "${STAGING}" && find . -type f | LC_ALL=C sort | zip -X -D -q "${TMP_ZIP}" -@ )
+
+# 5. Compute size + sha256 for the manifest
 ZIP_SIZE=$(wc -c <"${TMP_ZIP}" | tr -d ' ')
 if command -v sha256sum >/dev/null 2>&1; then
   ZIP_SHA=$(sha256sum "${TMP_ZIP}" | awk '{print $1}')
@@ -77,17 +109,16 @@ fi
 echo "  zip size: ${ZIP_SIZE} bytes"
 echo "  zip sha256: ${ZIP_SHA}"
 
-# 5. Base64 encode (line-wrapped at 76 cols for readability)
+# 6. Base64 encode
 echo "Base64 encoding..."
-B64_FILE="$(mktemp -t wiki-mixin-b64.XXXXXX)"
 # macOS base64 requires -i for input file; GNU base64 accepts a positional arg.
 # Pipe through stdin to work cross-platform.
 base64 < "${TMP_ZIP}" > "${B64_FILE}"
 
-# 6. Assemble final markdown
+# 7. Assemble final markdown
 mkdir -p "${DIST}"
 {
-  cat "${MIXIN_DIR}/bundle-header.md"
+  stamp <"${MIXIN_DIR}/bundle-header.md"
   echo ""
   echo "## Payload"
   echo ""
@@ -101,12 +132,9 @@ mkdir -p "${DIST}"
   echo "<!-- BASE64-ZIP-PAYLOAD-END -->"
 } > "${OUT}"
 
-# 7. Cleanup tmp
-rm -f "${TMP_ZIP}" "${B64_FILE}"
-
-# Optionally also keep the zip for debugging
+# 8. Keep the same zip for debugging and for the macOS/Linux unzip path
 DEBUG_ZIP="${DIST}/wiki-mixin-${VERSION}-staging.zip"
-( cd "${STAGING}" && zip -r -q "${DEBUG_ZIP}" . )
+cp "${TMP_ZIP}" "${DEBUG_ZIP}"
 
 OUT_SIZE=$(wc -c <"${OUT}" | tr -d ' ')
 echo ""
