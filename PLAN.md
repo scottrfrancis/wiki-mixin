@@ -3,6 +3,12 @@
 A drop-in Karpathy-pattern wiki capability for any project repo,
 across whatever AI coding harness the user happens to be in.
 
+This is the design record. Most of it is the research and plan for
+v1.0, written in April 2026, and its open questions and first steps
+date from then. The Roadmap in [README.md](./README.md) lists what has
+shipped and what is next. Decisions made for v2.0 and v2.1 are under
+[Decisions after v1.0](#decisions-after-v10).
+
 ## What the mix-in is
 
 A small, self-contained set of files and conventions that, when
@@ -514,6 +520,40 @@ Marker version semantics: the staged install prompt always emits
 its own version's markers. Re-install regex matches any
 `<!-- wiki-mixin: begin v\d+\.\d+ -->` and replaces in place, so
 v1.0 → v1.1 upgrade works without prompt-script changes.
+
+## Decisions after v1.0
+
+### 2026-05-03: Claude Code ships alongside Copilot
+
+Claude Code support moved from the v1.1+ list into v1.0: the
+`CLAUDE.md` block, `wiki/CLAUDE.md` and four `.claude/commands/`.
+
+### 2026-07-03 (v2.0): emit OKF-S v0.2 bundles
+
+The installed `wiki/` is an OKF-S v0.2 bundle, so a project wiki can
+be checked by the same linter as the `okf-knowledge` federation and
+joined to it. Every page carries `type`, `visibility` and `domain`.
+The kit ships `okf-lint.py`, `okf-scaffold.py` and `okf-render.py`,
+standard-library Python only, into `.okf/`.
+
+### 2026-12-01 (v2.1): fixes from a client dogfood
+
+A client's install of v2.0 failed its own linter, and pages written
+from the templates could not pass it. The client proposed the fixes
+and Scott merged them in PR #4. They set these rules:
+
+- `wiki/index.md` is the bundle root and holds the default
+  `visibility` and `domain`. Pages copy both from it, and the linter
+  rejects a `domain` left as a `<placeholder>`.
+- Ingest creates decision, meeting and reference pages, which record
+  the input itself. It flags new people, projects and topics for the
+  user, who creates those pages.
+- The user picks the `.gitignore` posture: Shared, Public repo or
+  Local only. The install does not infer it from the remote.
+- The install, every ingest and every lint pass run
+  `python3 .okf/okf-lint.py wiki` and report its `RESULT:` line.
+- `build-bundle.sh` holds the only version string and stamps it into
+  every staged file, and two builds of one commit are byte-identical.
 
 ## Proposed first concrete steps (after questions answered)
 

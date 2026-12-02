@@ -76,6 +76,15 @@ case("GIVEN an unfilled <placeholder> domain WHEN linting THEN conformance fails
      {"index.md": INDEX, "log.md": LOG, "c.md": concept(dom="<project-domain>")}, False, "placeholder")
 case("GIVEN a saved lint report WHEN linting THEN it is skipped as meta",
      {"index.md": INDEX, "log.md": LOG, "lint-report-2026-11-30.md": "# lint report\n"}, True)
+case("GIVEN quoted values with trailing comments WHEN linting THEN quotes and comment are both removed",
+     {"index.md": INDEX, "log.md": LOG,
+      "c.md": "---\ntype: \"meeting\"  # meeting\nvisibility: 'private'  # public | private\n"
+              "domain: \"client:acme\"  # bundle domain\n---\n# c\n"}, True)
+case("GIVEN a quoted <placeholder> domain with a trailing comment WHEN linting THEN conformance fails",
+     {"index.md": INDEX, "log.md": LOG,
+      "c.md": concept(dom='"<project-domain>"  # copy from wiki/index.md')}, False, "placeholder")
+case("GIVEN a # inside a quoted value and a trailing comment WHEN linting THEN only the comment is dropped",
+     {"index.md": INDEX, "log.md": LOG, "c.md": concept(dom='"<team # 2>"  # note')}, False, "<team # 2>")
 
 def main():
     fails = 0
