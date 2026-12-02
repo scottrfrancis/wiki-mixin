@@ -16,12 +16,14 @@ kept from v0.1:
   - link audit (warning only).
 Frontmatter values are read as scalars: surrounding quotes and a trailing YAML ` # comment` are
 stripped, so a template-shaped `visibility: private   # public | private` reads as `private`.
+A `#` inside a quoted value belongs to the value.
 Meta files (README/AGENTS/CLAUDE/CONTRIBUTING/ESTABLISH, tags.md, HARVEST-*, lint-report-*) and
 the tooling/.okf/.git/raw/schema trees are not concepts and are skipped.
 
 Usage:  python3 okf-lint.py [bundle_dir]   Exit: 0 = clean; 1 = secrets or non-conformant.
 """
 import os, re, sys
+from typing import Optional
 
 RESERVED = {"index.md", "log.md"}
 IGNORE_BASENAMES = {"README.md", "AGENTS.md", "CLAUDE.md", "CONTRIBUTING.md", "ESTABLISH.md", "tags.md"}
@@ -50,6 +52,7 @@ SECRET_PATTERNS = [
 ]
 LINK = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
 INLINE_COMMENT = re.compile(r"\s+#.*$")
+QUOTED = re.compile(r"""^(["'])(.*?)\1(?:\s+#.*)?$""")
 UNFILLED = re.compile(r"^<[^>]*>$")
 
 
@@ -62,15 +65,19 @@ def frontmatter(text):
     return True, text[end + 4:], text[3:end].strip("\n")
 
 
-def fm_get(fm, key):
-    """Return the scalar value of `key`, without quotes or a trailing YAML ` # comment`."""
+def fm_get(fm: str, key: str) -> Optional[str]:
+    """Return the scalar value of `key`, without quotes or a trailing YAML ` # comment`.
+
+    A `#` inside a quoted value belongs to the value.
+    """
     m = re.search(rf"(?m)^{re.escape(key)}:[ \t]*(.*?)\s*$", fm)
     if not m:
         return None
-    value = m.group(1)
-    if not value.startswith(("'", '"')):
-        value = INLINE_COMMENT.sub("", value)
-    return value.strip().strip("\"'") or None
+    raw = m.group(1)
+    quoted = QUOTED.match(raw)
+    if quoted:
+        return quoted.group(2).strip() or None
+    return INLINE_COMMENT.sub("", raw).strip().strip("\"'") or None
 
 
 def scan_secrets(rel, text, fails):
